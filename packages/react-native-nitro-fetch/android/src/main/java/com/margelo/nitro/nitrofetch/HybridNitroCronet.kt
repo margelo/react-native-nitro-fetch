@@ -46,7 +46,7 @@ class HybridNitroCronet : HybridNitroCronetSpec() {
         val providers = CronetProvider.getAllProviders(app)
 
         val nativeProvider = providers.firstOrNull {
-          it.name.contains("Native", ignoreCase = true)
+          it.isEnabled && it.name.contains("Native", ignoreCase = true)
         }
 
         val cacheDir = File(app.cacheDir, "nitro_cronet_cache").apply { mkdirs() }
