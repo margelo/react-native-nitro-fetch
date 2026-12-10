@@ -386,7 +386,7 @@ export class NitroResponse {
   }
 
   /** Makes a redirect response to `url`. `status` must be 301, 302, 303, 307 or 308. */
-  static redirect(url: string, status: number = 302): NitroResponse {
+  static redirect(url: string | URL, status: number = 302): NitroResponse {
     const validStatuses = [301, 302, 303, 307, 308];
     if (!validStatuses.includes(status)) {
       throw new RangeError(
@@ -394,7 +394,7 @@ export class NitroResponse {
       );
     }
     const headers = new NitroHeaders();
-    headers.set('location', url);
+    headers.set('location', String(url));
     return new NitroResponse({
       url: '',
       status,
