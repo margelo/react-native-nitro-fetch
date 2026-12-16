@@ -103,6 +103,38 @@ describe('NitroResponse — binary body via ArrayBuffer bodyBytes (native fix)',
   });
 });
 
+describe('NitroResponse — streamed body', () => {
+  it('json() parses a body split across chunks and consumes it once', async () => {
+    const res = new NitroResponse(
+      new ReadableStream({
+        start(controller) {
+          const encoder = new TextEncoder();
+          controller.enqueue(encoder.encode('{"value":'));
+          controller.enqueue(encoder.encode('42}'));
+          controller.close();
+        },
+      })
+    );
+
+    expect(await res.json()).toEqual({ value: 42 });
+    expect(res.bodyUsed).toBe(true);
+    await expect(res.text()).rejects.toThrow(TypeError);
+  });
+
+  it('json() rejects when the stream fails', async () => {
+    const error = new Error('Stream failed');
+    const res = new NitroResponse(
+      new ReadableStream({
+        start(controller) {
+          controller.error(error);
+        },
+      })
+    );
+
+    await expect(res.json()).rejects.toBe(error);
+  });
+});
+
 describe('NitroResponse — empty body', () => {
   it('arrayBuffer() returns empty buffer when no body is set', async () => {
     const res = makeResponse({});

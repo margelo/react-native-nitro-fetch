@@ -241,10 +241,8 @@ export class NitroResponse {
 
   /** Reads the body as JSON. An empty body gives `{}`. */
   async json(): Promise<any> {
-    this._throwIfBodyUsed();
-    this._bodyUsed = true;
-    const t = this._getBodyString();
-    return JSON.parse(t || '{}');
+    const text = await this.text();
+    return JSON.parse(text || '{}');
   }
 
   /** Reads the body as raw bytes. */
