@@ -67,9 +67,11 @@ class HybridNitroFetch : HybridNitroFetchSpec() {
         ?: throw IllegalStateException("NitroFetch: Application not available")
 
         // Log available providers and prefer the Native one (avoids Play-Services DNS quirks)
+        // Cronet 500+ also lists HttpEngine-Native-Provider on devices without android.net.http.HttpEngine.
+        // It's disabled there and both getVersion() and createBuilder() throw, so skip disabled providers.
         val providers = CronetProvider.getAllProviders(app)
-        providers.forEach { NitroLogger.i("NitroFetch", "Cronet provider: ${it.name} v=${it.version}") }
-        val nativeProvider = providers.firstOrNull { it.name.contains("Native", ignoreCase = true) }
+        providers.forEach { NitroLogger.i("NitroFetch", "Cronet provider: ${it.name} enabled=${it.isEnabled} v=${if (it.isEnabled) it.version else "-"}") }
+        val nativeProvider = providers.firstOrNull { it.isEnabled && it.name.contains("Native", ignoreCase = true) }
 
         val cacheDir = File(app.cacheDir, "nitrofetch_cronet_cache").apply { mkdirs() }
         val builder = (nativeProvider?.createBuilder() ?: CronetEngine.Builder(app))
