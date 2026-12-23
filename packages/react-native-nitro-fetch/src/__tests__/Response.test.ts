@@ -110,3 +110,17 @@ describe('NitroResponse — empty body', () => {
     expect(buf.byteLength).toBe(0);
   });
 });
+
+describe('NitroResponse.redirect', () => {
+  it('sets the location header from a string', () => {
+    const res = NitroResponse.redirect('https://example.com/next', 301);
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://example.com/next');
+  });
+
+  it('sets the location header from a URL', () => {
+    const res = NitroResponse.redirect(new URL('https://example.com/next'));
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('https://example.com/next');
+  });
+});
