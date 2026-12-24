@@ -4,6 +4,7 @@
 
 import { NitroRequest as NitroRequestClass } from './Request';
 import type { RequestRedirect, RequestCache } from './Request';
+import type { TokenRefreshConfig } from './tokenRefresh';
 
 export { NitroHeaders as Headers } from './Headers';
 export { NitroResponse as Response } from './Response';
@@ -31,23 +32,14 @@ export type {
   NitroResponse as NitroResponse,
 } from './NitroFetch.nitro';
 
-export type TokenRefreshConfig = {
-  url: string;
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
-  headers?: Record<string, string>;
-  body?: string;
-  responseType?: 'json' | 'text';
-  mappings?: {
-    jsonPath: string;
-    header: string;
-    valueTemplate?: string;
-  }[];
-  compositeHeaders?: {
-    header: string;
-    template: string;
-    paths: Record<string, string>;
-  }[];
-};
+export type {
+  TokenRefreshConfig,
+  TokenRefreshTarget,
+  TokenRefreshJsonMapping,
+  TokenRefreshCompositeHeader,
+  TokenRefreshBodyMapping,
+  TokenRefreshFormDataMapping,
+} from './tokenRefresh';
 
 export async function fetch(
   input: RequestInfo | URL,
