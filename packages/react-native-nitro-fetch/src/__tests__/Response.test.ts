@@ -103,6 +103,58 @@ describe('NitroResponse — binary body via ArrayBuffer bodyBytes (native fix)',
   });
 });
 
+describe('NitroResponse — streamed body', () => {
+  function streamedResponse(...chunks: Uint8Array[]) {
+    return new NitroResponse(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(chunk);
+          controller.close();
+        },
+      })
+    );
+  }
+
+  it('json() parses a body split across chunks and consumes it once', async () => {
+    const encoder = new TextEncoder();
+    const res = streamedResponse(
+      encoder.encode('{"value":'),
+      encoder.encode('42}')
+    );
+
+    expect(await res.json()).toEqual({ value: 42 });
+    expect(res.bodyUsed).toBe(true);
+    await expect(res.text()).rejects.toThrow(TypeError);
+  });
+
+  it('json() rejects when the stream fails', async () => {
+    const error = new Error('Stream failed');
+    const res = new NitroResponse(
+      new ReadableStream({
+        start(controller) {
+          controller.error(error);
+        },
+      })
+    );
+
+    await expect(res.json()).rejects.toBe(error);
+  });
+
+  it('bytes() preserves binary data across chunks', async () => {
+    const res = streamedResponse(
+      BINARY_BYTES.subarray(0, 3),
+      BINARY_BYTES.subarray(3)
+    );
+    expect(await res.bytes()).toEqual(BINARY_BYTES);
+  });
+
+  it('reading the clone as JSON leaves the original body readable', async () => {
+    const res = streamedResponse(new TextEncoder().encode('{"value":42}'));
+    expect(await res.clone().json()).toEqual({ value: 42 });
+    expect(await res.text()).toBe('{"value":42}');
+  });
+});
+
 describe('NitroResponse — empty body', () => {
   it('arrayBuffer() returns empty buffer when no body is set', async () => {
     const res = makeResponse({});
