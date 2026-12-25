@@ -274,7 +274,7 @@ export class NitroResponse {
     return this._getBodyBytes() ?? new ArrayBuffer(0);
   }
 
-  // Same merge as arrayBuffer(); used only by blob().
+  // Same merge as arrayBuffer(); used by blob() and bytes().
   private async _drainStream(): Promise<ArrayBuffer> {
     const reader = this._bodyStream!.getReader();
     const chunks: Uint8Array[] = [];
@@ -316,6 +316,9 @@ export class NitroResponse {
   async bytes(): Promise<Uint8Array<ArrayBuffer>> {
     this._throwIfBodyUsed();
     this._bodyUsed = true;
+    if (this._bodyStream && !this._bodyBytes && this._bodyString == null) {
+      return new Uint8Array(await this._drainStream());
+    }
     const buffer = this._getBodyBytes() ?? new ArrayBuffer(0);
     return new Uint8Array(buffer);
   }
@@ -325,6 +328,10 @@ export class NitroResponse {
     if (this._bodyUsed) {
       throw new TypeError('Cannot clone a Response whose body has been used.');
     }
+    let body: NitroResponseInit['body'];
+    if (this._bodyStream) {
+      [this._bodyStream, body] = this._bodyStream.tee();
+    }
     return new NitroResponse({
       url: this.url,
       status: this.status,
@@ -332,6 +339,7 @@ export class NitroResponse {
       ok: this.ok,
       redirected: this.redirected,
       headers: this.headers,
+      body,
       bodyBytes: this._bodyBytes,
       bodyString: this._bodyString,
       type: this.type,
